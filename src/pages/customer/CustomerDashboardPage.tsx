@@ -1,28 +1,20 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Order } from '../../lib/types';
 import { getOrders } from '../../lib/api';
-import { BUSINESS_CONFIG } from '../../lib/constants';
-import {
-  OrderStatusBadge,
-} from '../../components/common/StatusBadge';
-import { OrderTimeline } from '../../components/customer/OrderTimeline';
+import { OrderStatusBadge } from '../../components/common/StatusBadge';
 import { ProfileEditor } from '../../components/customer/ProfileEditor';
-import { DecorativeLotus } from '../../components/common/DecorativeLotus';
-import { openDirectWhatsApp } from '../../lib/whatsapp';
+import { OrderTimeline } from '../../components/customer/OrderTimeline';
 import {
   ShoppingBag,
-  PlusCircle,
-  Clock,
-  MapPin,
-  Phone,
-  MessageCircle,
-  LogOut,
   RefreshCw,
-  Eye,
   Home,
+  LogOut,
+  ChevronDown,
+  ChevronUp,
+  Package,
 } from 'lucide-react';
 
 interface CustomerDashboardProps {
@@ -36,38 +28,26 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-
-  const [selectedOrderForTracking, setSelectedOrderForTracking] =
-    useState<Order | null>(null);
-
   const [activeTab, setActiveTab] = useState<'orders' | 'profile'>('orders');
-
-  const trackingSectionRef = useRef<HTMLDivElement>(null);
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     loadCustomerOrders();
   }, [profile?.id, user?.id]);
 
   const loadCustomerOrders = async () => {
-    if (!profile?.id && !user?.id) return;
+    const targetId = profile?.id || user?.id;
+
+    if (!targetId) {
+      setIsLoading(false);
+      return;
+    }
 
     setIsLoading(true);
 
     try {
-      const targetId = profile?.id || user?.id;
       const data = await getOrders(targetId);
-
       setOrders(data);
-
-      if (data.length > 0) {
-        setSelectedOrderForTracking((current) => {
-          if (!current) return data[0];
-
-          return data.find((order) => order.id === current.id) || data[0];
-        });
-      } else {
-        setSelectedOrderForTracking(null);
-      }
     } catch (error) {
       console.error('Error fetching customer orders:', error);
     } finally {
@@ -75,302 +55,204 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
     }
   };
 
-  const handleTrackOrder = (order: Order) => {
-    setSelectedOrderForTracking(order);
-
-    requestAnimationFrame(() => {
-      trackingSectionRef.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      });
-    });
+  const toggleOrder = (orderId: string) => {
+    setExpandedOrderId((previous) =>
+      previous === orderId ? null : orderId
+    );
   };
 
-  const activeOrdersCount = orders.filter(
-    (order) =>
-      !['Delivered', 'Cancelled'].includes(order.order_status)
-  ).length;
-
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-6 lg:pt-10 pb-10 space-y-8 bg-[#FFF3DD] text-[#553322]">
+    <div className="min-h-screen bg-[#FFF3DD] text-[#553322]">
+      <div className="mx-auto max-w-7xl px-3 py-4 sm:px-5 sm:py-5 lg:px-8">
 
-      {/* Back to Home */}
-      <div className="flex items-center justify-between">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#F8E7CB] hover:bg-[#EDD4AE] text-[#7B211F] text-xs font-serif font-bold border border-[#C69A45]/50 shadow-sm hover:scale-105 active:scale-95 transition-all duration-200 group/back"
-          title="Return to Public Storefront"
-        >
-          <Home className="w-4 h-4 text-[#C69A45] group-hover/back:-translate-x-0.5 transition-transform" />
-          <span>← Back to Home Page</span>
-        </Link>
-
-        <span className="text-xs text-[#553322]/70 font-serif hidden sm:inline">
-          Traditional Indian Snacks • Customer Dashboard
-        </span>
-      </div>
-
-      {/* Welcome Header */}
-      <div className="bg-[#7B211F] text-[#FFF3DD] rounded-3xl p-6 sm:p-8 border-2 border-[#C69A45] shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="flex items-center gap-4">
-          <div className="p-3 rounded-2xl bg-[#5A1715] border border-[#C69A45]/50 shadow-md">
-            <DecorativeLotus size={36} color="#C69A45" />
-          </div>
-
-          <div>
-            <span className="text-xs uppercase font-serif tracking-widest text-[#C69A45] font-semibold">
-              Customer Portal
-            </span>
-
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#FFF3DD]">
-              Namaskaram, {profile?.full_name || 'Valued Customer'}!
-            </h1>
-
-            <p className="text-xs text-[#F8E7CB]/80 mt-1 flex items-center gap-2">
-              <Phone className="w-3.5 h-3.5 text-[#C69A45]" />
-              <span>
-                Verified Account: <strong>{profile?.phone}</strong>
-              </span>
-            </p>
-          </div>
-        </div>
-
-        {/* Quick Actions */}
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          <button
-            onClick={onOpenOrderModal}
-            className="flex-1 md:flex-initial px-6 py-3 rounded-full bg-gradient-to-r from-[#FFE082] via-[#C69A45] to-[#B88728] text-[#553322] font-serif font-bold text-xs uppercase tracking-wider shadow-lg hover:scale-105 transition flex items-center justify-center gap-2"
+        {/* Top Actions */}
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 rounded-full border border-[#C69A45]/40 bg-[#F8E7CB] px-3 py-2 text-xs font-bold text-[#7B211F] hover:bg-[#EDD4AE]"
           >
-            <PlusCircle className="w-4 h-4 text-[#7B211F]" />
-            <span>Place New Order</span>
-          </button>
-
-          <a
-            href={openDirectWhatsApp()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-4 py-3 rounded-full bg-[#25D366] hover:bg-[#20BA5A] text-white text-xs font-semibold shadow-md transition flex items-center gap-1.5"
-          >
-            <MessageCircle className="w-4 h-4" />
-            <span>Contact Owner</span>
-          </a>
+            <Home className="h-4 w-4" />
+            Back to Home
+          </Link>
 
           <button
             onClick={logout}
-            className="p-3 rounded-full bg-[#5A1715] hover:bg-[#3D0D0B] text-rose-300 border border-[#C69A45]/40 transition"
+            className="inline-flex items-center gap-2 rounded-full border border-[#C69A45]/40 bg-[#F8E7CB] px-3 py-2 text-xs font-bold text-[#7B211F] hover:bg-[#EDD4AE]"
             title="Sign Out"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="h-4 w-4" />
+            Logout
           </button>
         </div>
-      </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* Navigation Tabs */}
+        <div className="mb-4 flex flex-wrap gap-2 border-b border-[#C69A45]/30 pb-2">
+          <button
+            onClick={() => setActiveTab('orders')}
+            className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
+              activeTab === 'orders'
+                ? 'bg-[#7B211F] text-[#FFF3DD]'
+                : 'text-[#553322] hover:bg-[#F8E7CB]'
+            }`}
+          >
+            My Orders ({orders.length})
+          </button>
 
-        <div className="bg-[#F8E7CB] p-5 rounded-2xl border border-[#C69A45]/40 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-xs font-serif uppercase tracking-wider text-[#553322]/70 font-semibold">
-              Total Orders Placed
-            </span>
-
-            <p className="text-2xl font-serif font-bold text-[#7B211F] mt-1">
-              {orders.length}
-            </p>
-          </div>
-
-          <ShoppingBag className="w-8 h-8 text-[#C69A45]" />
+          <button
+            onClick={() => setActiveTab('profile')}
+            className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
+              activeTab === 'profile'
+                ? 'bg-[#7B211F] text-[#FFF3DD]'
+                : 'text-[#553322] hover:bg-[#F8E7CB]'
+            }`}
+          >
+            Profile & Address Settings
+          </button>
         </div>
 
-        <div className="bg-[#F8E7CB] p-5 rounded-2xl border border-[#C69A45]/40 shadow-sm flex items-center justify-between">
+        {activeTab === 'profile' ? (
+          <ProfileEditor />
+        ) : (
           <div>
-            <span className="text-xs font-serif uppercase tracking-wider text-[#553322]/70 font-semibold">
-              Active Orders
-            </span>
 
-            <p className="text-2xl font-serif font-bold text-emerald-800 mt-1">
-              {activeOrdersCount}
-            </p>
-          </div>
-
-          <Clock className="w-8 h-8 text-emerald-600" />
-        </div>
-
-        <div className="bg-[#F8E7CB] p-5 rounded-2xl border border-[#C69A45]/40 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-xs font-serif uppercase tracking-wider text-[#553322]/70 font-semibold">
-              Default Address
-            </span>
-
-            <p className="text-xs font-medium text-[#553322] mt-1 line-clamp-1">
-              {profile?.address || 'Not specified yet'}
-            </p>
-          </div>
-
-          <MapPin className="w-8 h-8 text-[#C69A45]" />
-        </div>
-      </div>
-
-      {/* Navigation Tabs */}
-      <div className="flex items-center gap-3 border-b border-[#C69A45]/40 pb-2">
-        <button
-          onClick={() => setActiveTab('orders')}
-          className={`font-serif text-sm font-bold tracking-wider px-4 py-2 rounded-xl transition ${
-            activeTab === 'orders'
-              ? 'bg-[#7B211F] text-[#FFF3DD] shadow-md'
-              : 'text-[#553322] hover:bg-[#F8E7CB]'
-          }`}
-        >
-          My Orders & Order History ({orders.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab('profile')}
-          className={`font-serif text-sm font-bold tracking-wider px-4 py-2 rounded-xl transition ${
-            activeTab === 'profile'
-              ? 'bg-[#7B211F] text-[#FFF3DD] shadow-md'
-              : 'text-[#553322] hover:bg-[#F8E7CB]'
-          }`}
-        >
-          Profile & Address Settings
-        </button>
-      </div>
-
-      {/* Tab Contents */}
-      {activeTab === 'profile' ? (
-        <ProfileEditor />
-      ) : (
-        <div className="space-y-8">
-
-          {/* Order Tracking */}
-          {selectedOrderForTracking && (
-            <div ref={trackingSectionRef}>
-              <OrderTimeline
-                order={selectedOrderForTracking}
-                onRefresh={loadCustomerOrders}
-              />
-            </div>
-          )}
-
-          {/* Simplified Order History */}
-          <div className="bg-[#FFF3DD] rounded-3xl border-2 border-[#C69A45]/40 p-6 shadow-lg">
-
-            <div className="flex items-center justify-between pb-4 border-b border-[#C69A45]/30 mb-4">
+            {/* Order Heading */}
+            <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-xl font-serif font-bold text-[#7B211F]">
+                <h2 className="text-xl font-serif font-bold text-[#7B211F] sm:text-2xl">
                   My Order History
-                </h3>
+                </h2>
 
-                <p className="text-xs text-[#553322]/70">
-                  View and track your Poornalu orders
+                <p className="mt-0.5 text-xs text-[#755D49]">
+                  Click an order to view tracking and details
                 </p>
               </div>
 
               <button
                 onClick={loadCustomerOrders}
                 disabled={isLoading}
-                className="p-2 rounded-xl hover:bg-[#F8E7CB] text-[#7B211F] transition flex items-center gap-1.5 text-xs font-semibold disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#7B211F] hover:bg-[#F8E7CB] disabled:opacity-50"
               >
                 <RefreshCw
-                  className={`w-3.5 h-3.5 ${
-                    isLoading ? 'animate-spin' : ''
-                  }`}
+                  className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
                 />
-                <span>Refresh</span>
+                Refresh
               </button>
             </div>
 
+            {/* Loading */}
             {isLoading ? (
-              <div className="text-center py-10 text-[#7B211F]">
+              <div className="py-10 text-center text-sm text-[#7B211F]">
                 Loading your orders...
               </div>
             ) : orders.length === 0 ? (
-              <div className="text-center py-12 space-y-4">
-                <div className="w-16 h-16 mx-auto rounded-full bg-[#F8E7CB] flex items-center justify-center text-[#7B211F]">
-                  <ShoppingBag className="w-8 h-8 text-[#C69A45]" />
-                </div>
 
-                <h4 className="font-serif font-bold text-lg text-[#7B211F]">
-                  No Orders Placed Yet
-                </h4>
+              /* Empty State */
+              <div className="rounded-xl border border-[#C69A45]/30 bg-[#F8E7CB]/60 px-4 py-10 text-center">
+                <ShoppingBag className="mx-auto mb-3 h-10 w-10 text-[#C69A45]" />
 
-                <p className="text-xs text-[#553322]/70 max-w-sm mx-auto">
-                  Experience authentic Andhra homemade Poornam Boorelu prepared
-                  in pure cow ghee. Book your first batch now!
+                <h3 className="font-serif text-lg font-bold text-[#7B211F]">
+                  No Orders Yet
+                </h3>
+
+                <p className="mt-1 text-xs text-[#755D49]">
+                  You haven't placed any orders yet.
                 </p>
 
                 <button
                   onClick={onOpenOrderModal}
-                  className="px-6 py-2.5 rounded-full bg-[#7B211F] text-[#FFF3DD] font-serif font-bold text-xs uppercase tracking-wider shadow-md hover:bg-[#5A1715] transition"
+                  className="mt-4 rounded-full bg-[#7B211F] px-5 py-2.5 text-xs font-bold text-[#FFF3DD] hover:bg-[#5A1715]"
                 >
                   Place Your First Order
                 </button>
               </div>
+
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs sm:text-sm">
 
-                  <thead>
-                    <tr className="border-b border-[#C69A45]/30 text-[#7B211F] font-serif uppercase text-[11px] tracking-wider">
-                      <th className="py-3 px-3">Order ID</th>
-                      <th className="py-3 px-3">Product</th>
-                      <th className="py-3 px-3">Quantity</th>
-                      <th className="py-3 px-3">Status</th>
-                      <th className="py-3 px-3 text-right">Action</th>
-                    </tr>
-                  </thead>
+              /* Compact Order List */
+              <div className="space-y-2.5">
+                {orders.map((order) => {
+                  const isExpanded = expandedOrderId === order.id;
 
-                  <tbody className="divide-y divide-[#C69A45]/20">
-                    {orders.map((order) => {
-                      const isSelected =
-                        selectedOrderForTracking?.id === order.id;
+                  return (
+                    <div
+                      key={order.id}
+                      className={`overflow-hidden rounded-xl border transition-all ${
+                        isExpanded
+                          ? 'border-[#C69A45] bg-[#F8E7CB]/70 shadow-sm'
+                          : 'border-[#C69A45]/35 bg-[#F8E7CB]/50 hover:border-[#C69A45]/70'
+                      }`}
+                    >
 
-                      return (
-                        <tr
-                          key={order.id}
-                          className={`hover:bg-[#F8E7CB]/50 transition ${
-                            isSelected ? 'bg-[#F8E7CB]/80' : ''
-                          }`}
-                        >
-                          <td className="py-4 px-3 font-mono font-bold text-[#7B211F]">
-                            {order.order_number}
-                          </td>
+                      {/* Clickable Order Summary */}
+                      <button
+                        type="button"
+                        onClick={() => toggleOrder(order.id)}
+                        aria-expanded={isExpanded}
+                        className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left sm:px-4"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
 
-                          <td className="py-4 px-3 text-[#553322]">
-                            {order.product?.name || BUSINESS_CONFIG.productName}
-                          </td>
+                          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#EDD4AE] text-[#7B211F]">
+                            <Package className="h-5 w-5" />
+                          </div>
 
-                          <td className="py-4 px-3 font-semibold text-[#553322]">
-                            {order.quantity} Box(es)
-                          </td>
+                          <div className="min-w-0">
+                            <p className="break-all font-mono text-xs font-bold text-[#7B211F] sm:text-sm">
+                              {order.order_number}
+                            </p>
 
-                          <td className="py-4 px-3">
+                            <p className="mt-1 text-xs text-[#553322]">
+                              Andhra Boorelu
+                              <span className="mx-1.5 text-[#C69A45]">•</span>
+                              {order.quantity}{' '}
+                              {order.quantity === 1 ? 'Box' : 'Boxes'}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-shrink-0 items-center gap-2">
+                          <div className="hidden sm:block">
                             <OrderStatusBadge
                               status={order.order_status}
                               size="sm"
                             />
-                          </td>
+                          </div>
 
-                          <td className="py-4 px-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleTrackOrder(order)}
-                              className="px-3 py-2 rounded-lg bg-[#7B211F] hover:bg-[#5A1715] text-[#FFF3DD] text-xs font-semibold transition inline-flex items-center gap-1.5 shadow-sm"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                              <span>Track</span>
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                          {isExpanded ? (
+                            <ChevronUp className="h-5 w-5 text-[#7B211F]" />
+                          ) : (
+                            <ChevronDown className="h-5 w-5 text-[#7B211F]" />
+                          )}
+                        </div>
+                      </button>
+
+                      {/* Mobile Status */}
+                      <div className="px-3 pb-2 sm:hidden">
+                        <OrderStatusBadge
+                          status={order.order_status}
+                          size="sm"
+                        />
+                      </div>
+
+                      {/* Expanded Tracking */}
+                      {isExpanded && (
+                        <div className="border-t border-[#C69A45]/30 bg-[#FFF3DD] px-3 py-3 sm:px-4 sm:py-4">
+                          <OrderTimeline
+                            order={order}
+                            onRefresh={loadCustomerOrders}
+                          />
+                        </div>
+                      )}
+
+                    </div>
+                  );
+                })}
               </div>
             )}
+
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };
