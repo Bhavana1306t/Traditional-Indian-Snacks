@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React from 'react';
 import { BUSINESS_CONFIG } from '../lib/constants';
 import { TraditionalDivider } from '../components/common/TraditionalDivider';
 import { DecorativeLotus } from '../components/common/DecorativeLotus';
@@ -11,38 +11,6 @@ import {
 } from 'lucide-react';
 
 export const ContactPage: React.FC = () => {
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [message, setMessage] = useState('');
-
-  const handleSendInquiry = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    const formattedMessage = `*NEW CUSTOMER INQUIRY*
-
-Hello Lakshmipathi Raju garu! 🙏
-
-*Customer Details*
-Name: ${name.trim()}
-Phone: ${phone.trim()}
-
-*Inquiry Message*
-${message.trim()}
-
-Thank you for choosing Traditional Indian Snacks!
-
-_Taste • Tradition • Together_ 🪔`;
-
-    // WhatsApp number with country code, without + or spaces
-    const whatsappNumber = '919948016716';
-
-    const whatsappUrl =
-      `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(formattedMessage)}`;
-
-    // Directly navigate to WhatsApp
-    window.location.href = whatsappUrl;
-  };
-
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12 bg-[#FFF3DD] text-[#553322]">
 
@@ -65,10 +33,10 @@ _Taste • Tradition • Together_ 🪔`;
 
       <TraditionalDivider />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {/* Centered Contact Information */}
+      <div className="flex justify-center items-center">
 
-        {/* Left: Contact Information */}
-        <div className="lg:col-span-5 space-y-6">
+        <div className="w-full max-w-xl">
 
           <div className="bg-[#7B211F] text-[#FFF3DD] p-6 sm:p-8 rounded-3xl border-2 border-[#C69A45] shadow-xl space-y-4">
 
@@ -95,25 +63,7 @@ _Taste • Tradition • Together_ 🪔`;
               Poornam Boorelu."
             </p>
 
-            <div className="pt-2 border-t border-[#C69A45]/30 space-y-3 text-xs sm:text-sm">
-
-              {/* Phone */}
-              <div className="flex items-center gap-3">
-                <Phone className="w-4 h-4 text-[#C69A45] flex-shrink-0" />
-
-                <div>
-                  <span className="text-[11px] text-[#F8E7CB]/70 block">
-                    Primary Business Phone:
-                  </span>
-
-                  <a
-                    href={`tel:${BUSINESS_CONFIG.phone}`}
-                    className="font-bold text-[#FFF3DD] hover:underline"
-                  >
-                    {BUSINESS_CONFIG.phone}
-                  </a>
-                </div>
-              </div>
+            <div className="pt-2 border-t border-[#C69A45]/30 space-y-4 text-xs sm:text-sm">
 
               {/* WhatsApp */}
               <div className="flex items-center gap-3">
@@ -166,91 +116,22 @@ _Taste • Tradition • Together_ 🪔`;
               </div>
 
             </div>
-          </div>
-        </div>
 
-        {/* Right: WhatsApp Inquiry Form */}
-        <div className="lg:col-span-7 bg-[#F8E7CB]/80 p-6 sm:p-8 rounded-3xl border-2 border-[#C69A45]/50 shadow-xl">
-
-          <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#7B211F] mb-1">
-            Send an Inquiry to Lakshmipathi Raju
-          </h3>
-
-          <p className="text-xs text-[#553322]/80 mb-6">
-            Fill in your details to begin a WhatsApp chat with the owner.
-          </p>
-
-          <form
-            onSubmit={handleSendInquiry}
-            className="space-y-4 text-xs sm:text-sm"
-          >
-
-            {/* Name */}
-            <div>
-              <label className="block text-xs font-semibold text-[#7B211F] mb-1 uppercase tracking-wider">
-                Your Full Name
-              </label>
-
-              <input
-                type="text"
-                required
-                maxLength={100}
-                placeholder="e.g. Sitaram Raju"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#C69A45]/50 bg-white/90 text-sm focus:outline-none focus:ring-2 focus:ring-[#7B211F]"
-              />
-            </div>
-
-            {/* Phone */}
-            <div>
-              <label className="block text-xs font-semibold text-[#7B211F] mb-1 uppercase tracking-wider">
-                Your Contact Number
-              </label>
-
-              <input
-                type="tel"
-                required
-                maxLength={20}
-                placeholder="+91 9876543210"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#C69A45]/50 bg-white/90 text-sm focus:outline-none focus:ring-2 focus:ring-[#7B211F]"
-              />
-            </div>
-
-            {/* Message */}
-            <div>
-              <label className="block text-xs font-semibold text-[#7B211F] mb-1 uppercase tracking-wider">
-                Message / Order Query
-              </label>
-
-              <textarea
-                required
-                rows={4}
-                maxLength={2000}
-                placeholder="Tell us about your upcoming occasion, required quantity of Poornalu, or questions regarding pricing..."
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#C69A45]/50 bg-white/90 text-sm focus:outline-none focus:ring-2 focus:ring-[#7B211F] resize-y"
-              />
-            </div>
-
-            {/* Submit */}
-            <button
-              type="submit"
+            {/* Direct WhatsApp Button */}
+            <a
+              href="https://wa.me/919948016716"
+              target="_blank"
+              rel="noopener noreferrer"
               className="w-full py-3.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20BA5A] text-white font-serif font-bold text-sm tracking-wide shadow-md hover:shadow-lg transition flex items-center justify-center gap-2"
             >
               <MessageCircle className="w-5 h-5" />
+              Chat with Us on WhatsApp
+            </a>
 
-              <span>
-                Send Message to WhatsApp (+91 9948016716)
-              </span>
-            </button>
-
-          </form>
+          </div>
         </div>
       </div>
+
     </div>
   );
 };

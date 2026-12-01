@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -6,7 +7,6 @@ import { getOrders } from '../../lib/api';
 import { BUSINESS_CONFIG } from '../../lib/constants';
 import {
   OrderStatusBadge,
-  PaymentStatusBadge,
 } from '../../components/common/StatusBadge';
 import { OrderTimeline } from '../../components/customer/OrderTimeline';
 import { ProfileEditor } from '../../components/customer/ProfileEditor';
@@ -20,11 +20,8 @@ import {
   Phone,
   MessageCircle,
   LogOut,
-  ChevronRight,
   RefreshCw,
   Eye,
-  Store,
-  Truck,
   Home,
 } from 'lucide-react';
 
@@ -39,11 +36,12 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
   const [selectedOrderForTracking, setSelectedOrderForTracking] =
     useState<Order | null>(null);
+
   const [activeTab, setActiveTab] = useState<'orders' | 'profile'>('orders');
 
-  // Reference to the tracking section
   const trackingSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -65,24 +63,21 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
         setSelectedOrderForTracking((current) => {
           if (!current) return data[0];
 
-          // Keep the selected order updated with the latest data
           return data.find((order) => order.id === current.id) || data[0];
         });
       } else {
         setSelectedOrderForTracking(null);
       }
-    } catch (err) {
-      console.error('Error fetching customer orders:', err);
+    } catch (error) {
+      console.error('Error fetching customer orders:', error);
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Track button handler
   const handleTrackOrder = (order: Order) => {
     setSelectedOrderForTracking(order);
 
-    // Scroll to the tracking timeline
     requestAnimationFrame(() => {
       trackingSectionRef.current?.scrollIntoView({
         behavior: 'smooth',
@@ -92,13 +87,14 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
   };
 
   const activeOrdersCount = orders.filter(
-    (o) => !['Delivered', 'Cancelled'].includes(o.order_status)
+    (order) =>
+      !['Delivered', 'Cancelled'].includes(order.order_status)
   ).length;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-6 lg:pt-10 pb-10 space-y-8 bg-[#FFF3DD] text-[#553322]">
 
-      {/* Back to Home Page Navigation Bar */}
+      {/* Back to Home */}
       <div className="flex items-center justify-between">
         <Link
           to="/"
@@ -114,7 +110,7 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
         </span>
       </div>
 
-      {/* 1. Welcome Header Banner */}
+      {/* Welcome Header */}
       <div className="bg-[#7B211F] text-[#FFF3DD] rounded-3xl p-6 sm:p-8 border-2 border-[#C69A45] shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <div className="p-3 rounded-2xl bg-[#5A1715] border border-[#C69A45]/50 shadow-md">
@@ -139,7 +135,7 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
           </div>
         </div>
 
-        {/* Quick Action Buttons */}
+        {/* Quick Actions */}
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
           <button
             onClick={onOpenOrderModal}
@@ -169,17 +165,20 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
         </div>
       </div>
 
-      {/* 2. Top Summary KPI Stats */}
+      {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
         <div className="bg-[#F8E7CB] p-5 rounded-2xl border border-[#C69A45]/40 shadow-sm flex items-center justify-between">
           <div>
             <span className="text-xs font-serif uppercase tracking-wider text-[#553322]/70 font-semibold">
               Total Orders Placed
             </span>
+
             <p className="text-2xl font-serif font-bold text-[#7B211F] mt-1">
               {orders.length}
             </p>
           </div>
+
           <ShoppingBag className="w-8 h-8 text-[#C69A45]" />
         </div>
 
@@ -188,10 +187,12 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
             <span className="text-xs font-serif uppercase tracking-wider text-[#553322]/70 font-semibold">
               Active Orders
             </span>
+
             <p className="text-2xl font-serif font-bold text-emerald-800 mt-1">
               {activeOrdersCount}
             </p>
           </div>
+
           <Clock className="w-8 h-8 text-emerald-600" />
         </div>
 
@@ -200,15 +201,17 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
             <span className="text-xs font-serif uppercase tracking-wider text-[#553322]/70 font-semibold">
               Default Address
             </span>
+
             <p className="text-xs font-medium text-[#553322] mt-1 line-clamp-1">
               {profile?.address || 'Not specified yet'}
             </p>
           </div>
+
           <MapPin className="w-8 h-8 text-[#C69A45]" />
         </div>
       </div>
 
-      {/* 3. Navigation Tabs */}
+      {/* Navigation Tabs */}
       <div className="flex items-center gap-3 border-b border-[#C69A45]/40 pb-2">
         <button
           onClick={() => setActiveTab('orders')}
@@ -233,25 +236,15 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
         </button>
       </div>
 
-      {/* 4. TAB CONTENTS */}
+      {/* Tab Contents */}
       {activeTab === 'profile' ? (
         <ProfileEditor />
       ) : (
         <div className="space-y-8">
-          {/* Selected Order Live Tracking Component */}
+
+          {/* Order Tracking */}
           {selectedOrderForTracking && (
             <div ref={trackingSectionRef}>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-serif font-bold text-lg text-[#7B211F] flex items-center gap-2">
-                  <DecorativeLotus size={20} color="#7B211F" />
-                  <span>Selected Order Real-time Progress</span>
-                </h3>
-
-                <span className="text-xs text-[#553322]/70">
-                  Tracking Order #{selectedOrderForTracking.order_number}
-                </span>
-              </div>
-
               <OrderTimeline
                 order={selectedOrderForTracking}
                 onRefresh={loadCustomerOrders}
@@ -259,8 +252,9 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
             </div>
           )}
 
-          {/* Orders Table & List */}
+          {/* Simplified Order History */}
           <div className="bg-[#FFF3DD] rounded-3xl border-2 border-[#C69A45]/40 p-6 shadow-lg">
+
             <div className="flex items-center justify-between pb-4 border-b border-[#C69A45]/30 mb-4">
               <div>
                 <h3 className="text-xl font-serif font-bold text-[#7B211F]">
@@ -268,13 +262,14 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
                 </h3>
 
                 <p className="text-xs text-[#553322]/70">
-                  Detailed view of all your Andhra Poornalu bookings
+                  View and track your Poornalu orders
                 </p>
               </div>
 
               <button
                 onClick={loadCustomerOrders}
-                className="p-2 rounded-xl hover:bg-[#F8E7CB] text-[#7B211F] transition flex items-center gap-1.5 text-xs font-semibold"
+                disabled={isLoading}
+                className="p-2 rounded-xl hover:bg-[#F8E7CB] text-[#7B211F] transition flex items-center gap-1.5 text-xs font-semibold disabled:opacity-50"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${
@@ -314,16 +309,13 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs sm:text-sm">
+
                   <thead>
                     <tr className="border-b border-[#C69A45]/30 text-[#7B211F] font-serif uppercase text-[11px] tracking-wider">
                       <th className="py-3 px-3">Order ID</th>
                       <th className="py-3 px-3">Product</th>
-                      <th className="py-3 px-3">Qty</th>
-                      <th className="py-3 px-3">Order Date</th>
-                      <th className="py-3 px-3">Fulfillment</th>
-                      <th className="py-3 px-3">Total Amount</th>
-                      <th className="py-3 px-3">Payment</th>
-                      <th className="py-3 px-3">Order Status</th>
+                      <th className="py-3 px-3">Quantity</th>
+                      <th className="py-3 px-3">Status</th>
                       <th className="py-3 px-3 text-right">Action</th>
                     </tr>
                   </thead>
@@ -337,72 +329,35 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardProps> = ({
                         <tr
                           key={order.id}
                           className={`hover:bg-[#F8E7CB]/50 transition ${
-                            isSelected
-                              ? 'bg-[#F8E7CB]/80 font-medium'
-                              : ''
+                            isSelected ? 'bg-[#F8E7CB]/80' : ''
                           }`}
                         >
-                          <td className="py-3 px-3 font-mono font-bold text-[#7B211F]">
+                          <td className="py-4 px-3 font-mono font-bold text-[#7B211F]">
                             {order.order_number}
                           </td>
 
-                          <td className="py-3 px-3">
+                          <td className="py-4 px-3 text-[#553322]">
                             {order.product?.name || BUSINESS_CONFIG.productName}
                           </td>
 
-                          <td className="py-3 px-3 font-semibold">
+                          <td className="py-4 px-3 font-semibold text-[#553322]">
                             {order.quantity} Box(es)
                           </td>
 
-                          <td className="py-3 px-3 text-xs text-[#553322]/80">
-                            {new Date(order.created_at).toLocaleDateString(
-                              'en-IN'
-                            )}
-                          </td>
-
-                          <td className="py-3 px-3 capitalize">
-                            <span className="inline-flex items-center gap-1 text-xs">
-                              {order.delivery_type === 'delivery' ? (
-                                <>
-                                  <Truck className="w-3.5 h-3.5 text-indigo-700" />
-                                  <span>Home Delivery</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Store className="w-3.5 h-3.5 text-amber-700" />
-                                  <span>Pickup</span>
-                                </>
-                              )}
-                            </span>
-                          </td>
-
-                          <td className="py-3 px-3 font-bold text-[#7B211F]">
-                            {order.unit_price > 0
-                              ? `₹${order.total_amount.toFixed(2)}`
-                              : 'Contact us'}
-                          </td>
-
-                          <td className="py-3 px-3">
-                            <PaymentStatusBadge
-                              status={order.payment_status}
-                              size="sm"
-                            />
-                          </td>
-
-                          <td className="py-3 px-3">
+                          <td className="py-4 px-3">
                             <OrderStatusBadge
                               status={order.order_status}
                               size="sm"
                             />
                           </td>
 
-                          <td className="py-3 px-3 text-right">
+                          <td className="py-4 px-3 text-right">
                             <button
                               type="button"
                               onClick={() => handleTrackOrder(order)}
-                              className="px-3 py-1 rounded-lg bg-[#7B211F] hover:bg-[#5A1715] text-[#FFF3DD] text-xs font-semibold transition inline-flex items-center gap-1 shadow-sm"
+                              className="px-3 py-2 rounded-lg bg-[#7B211F] hover:bg-[#5A1715] text-[#FFF3DD] text-xs font-semibold transition inline-flex items-center gap-1.5 shadow-sm"
                             >
-                              <Eye className="w-3 h-3" />
+                              <Eye className="w-3.5 h-3.5" />
                               <span>Track</span>
                             </button>
                           </td>

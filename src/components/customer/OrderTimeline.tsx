@@ -1,19 +1,19 @@
 
 import React, { useEffect, useState } from 'react';
-import { Order, OrderStatusHistory, OrderStatus } from '../../lib/types';
+import { Order, OrderStatusHistory } from '../../lib/types';
 import { getOrderTimeline } from '../../lib/api';
-import { OrderStatusBadge, PaymentStatusBadge } from '../common/StatusBadge';
-import { DecorativeLotus } from '../common/DecorativeLotus';
+import { OrderStatusBadge } from '../common/StatusBadge';
 import {
-  Check,
+  CheckCircle2,
+  Circle,
   Clock,
-  Flame,
-  Store,
+  Package,
   Truck,
-  CheckCheck,
-  XCircle,
-  AlertCircle,
+  Store,
   RefreshCw,
+  ChevronDown,
+  ChevronUp,
+  MapPin,
 } from 'lucide-react';
 
 interface OrderTimelineProps {
@@ -26,7 +26,8 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({
   onRefresh,
 }) => {
   const [history, setHistory] = useState<OrderStatusHistory[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
 
   useEffect(() => {
     loadTimeline();
@@ -38,322 +39,326 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({
     try {
       const data = await getOrderTimeline(order.id);
       setHistory(data);
-    } catch (err) {
-      console.error('Failed to load timeline:', err);
+    } catch (error) {
+      console.error('Failed to load order timeline:', error);
     } finally {
       setIsLoading(false);
     }
   };
 
+  const status = String(order.order_status || '').toLowerCase();
   const isPickup = order.delivery_type === 'pickup';
+  const isCancelled = status.includes('cancel');
+  const isDelivered =
+    status.includes('delivered') ||
+    status.includes('picked up') ||
+    status.includes('picked_up');
 
-  const steps: {
-    key: OrderStatus;
-    title: string;
-    desc: string;
-    icon: any;
-  }[] = [
+  const isReady =
+    status.includes('ready') ||
+    status.includes('out for delivery') ||
+    status.includes('dispatched');
+
+  const isPreparing =
+    status.includes('prepar') ||
+    status.includes('confirmed') ||
+    status.includes('freshly');
+
+  const currentStep = isDelivered
+    ? 3
+    : isReady
+      ? 2
+      : isPreparing
+        ? 1
+        : 0;
+
+  const heading = isCancelled
+    ? 'Your order has been cancelled'
+    : isDelivered
+      ? isPickup
+        ? 'Your order has been picked up'
+        : 'Your order has been delivered'
+      : isReady
+        ? isPickup
+          ? 'Your order is ready for pickup'
+          : 'Your order is out for delivery'
+        : isPreparing
+          ? 'Your order is being prepared'
+          : 'Your order has been received';
+
+  const description = isCancelled
+    ? 'Please contact us if you need any assistance.'
+    : isDelivered
+      ? 'Thank you for ordering with Traditional Indian Snacks!'
+      : isReady
+        ? isPickup
+          ? 'Your order is ready. You can collect it from our kitchen.'
+          : 'Your order is on its way.'
+        : isPreparing
+          ? "We'll update you when your order is ready."
+          : "We'll update you once your order is confirmed.";
+
+  const steps = [
     {
-      key: 'Pending',
       title: 'Order Placed',
-      desc: 'Order submitted, awaiting kitchen verification',
+      icon: CheckCircle2,
+    },
+    {
+      title: 'Preparing',
       icon: Clock,
     },
     {
-      key: 'Confirmed',
-      title: 'Order Confirmed',
-      desc: 'Owner Lakshmipathi Raju confirmed and scheduled your batch',
-      icon: Check,
-    },
-    {
-      key: 'Preparing',
-      title: 'Freshly Preparing',
-      desc: 'Handcrafted with organic jaggery, chana dal and fried in pure cow ghee',
-      icon: Flame,
-    },
-    ...(isPickup
-      ? [
-          {
-            key: 'Ready for Pickup' as OrderStatus,
-            title: 'Ready for Pickup',
-            desc: 'Hot and packed at our kitchen counter for your collection',
-            icon: Store,
-          },
-        ]
-      : [
-          {
-            key: 'Out for Delivery' as OrderStatus,
-            title: 'Out for Delivery',
-            desc: 'Dispatched to your doorstep address with special care',
-            icon: Truck,
-          },
-        ]),
-    {
-      key: 'Delivered',
-      title: isPickup ? 'Picked Up / Completed' : 'Delivered to Doorstep',
-      desc: 'Enjoy your traditional Andhra homemade Poornalu with your loved ones!',
-      icon: CheckCheck,
+      title: isPickup ? 'Ready for Pickup' : 'Delivery',
+      icon: isPickup ? Store : Truck,
     },
   ];
-
-  const statusOrder: OrderStatus[] = [
-    'Pending',
-    'Confirmed',
-    'Preparing',
-    isPickup ? 'Ready for Pickup' : 'Out for Delivery',
-    'Delivered',
-  ];
-
-  const currentStepIndex = statusOrder.indexOf(order.order_status);
-  const isCancelled = order.order_status === 'Cancelled';
 
   return (
-    <div className="bg-[#FFF3DD] rounded-3xl border-2 border-[#C69A45]/50 p-6 md:p-8 shadow-xl text-[#553322]">
+    <div className="overflow-hidden rounded-3xl border border-[#DCC89D] bg-[#FFF3DD] shadow-md">
 
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#C69A45]/30">
+      {/* Order Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DCC89D] bg-[#F8E7CB] px-5 py-5 sm:px-7">
         <div>
-          <span className="text-xs uppercase font-serif tracking-widest text-[#C69A45] font-semibold">
-            Live Order Tracking
-          </span>
-
-          <h3 className="text-2xl font-serif font-bold text-[#7B211F] mt-0.5">
-            {order.order_number}
-          </h3>
-
-          <p className="text-xs text-[#553322]/70 mt-1">
-            Placed on:{' '}
-            {new Date(order.created_at).toLocaleString('en-IN', {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            })}
+          <p className="text-xs font-serif uppercase tracking-widest text-[#8A6A4D]">
+            Order
           </p>
+
+          <h3 className="mt-1 text-xl font-serif font-bold text-[#7B211F] sm:text-2xl">
+            #{order.order_number}
+          </h3>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <OrderStatusBadge status={order.order_status} size="md" />
-
-          <PaymentStatusBadge status={order.payment_status} size="sm" />
+        <div className="flex items-center gap-3">
+          <OrderStatusBadge
+            status={order.order_status}
+            size="md"
+          />
 
           {onRefresh && (
             <button
+              type="button"
               onClick={() => {
                 loadTimeline();
                 onRefresh();
               }}
-              title="Refresh tracking status"
-              className="p-2 rounded-full hover:bg-[#F8E7CB] text-[#7B211F] transition border border-[#C69A45]/30"
+              disabled={isLoading}
+              title="Refresh order status"
+              aria-label="Refresh order status"
+              className="rounded-full p-2 text-[#7B211F] transition hover:bg-[#EDD4AE] disabled:opacity-50"
             >
               <RefreshCw
-                className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`}
+                className={`h-4 w-4 ${
+                  isLoading ? 'animate-spin' : ''
+                }`}
               />
             </button>
           )}
         </div>
       </div>
 
-      {/* Cancelled Banner */}
-      {isCancelled && (
-        <div className="my-6 p-4 rounded-2xl bg-rose-50 border-2 border-rose-300 flex items-center gap-3 text-rose-900">
-          <XCircle className="w-6 h-6 text-rose-600 flex-shrink-0" />
+      {/* Tracking Content */}
+      <div className="px-5 py-6 sm:px-7 sm:py-8">
+
+        {/* Current Status */}
+        <div className="flex items-center gap-4">
+          <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full border border-[#DCC89D] bg-[#F8E7CB] text-[#A8792B] sm:h-16 sm:w-16">
+            {isPickup ? (
+              <Store className="h-7 w-7 sm:h-8 sm:w-8" />
+            ) : (
+              <Package className="h-7 w-7 sm:h-8 sm:w-8" />
+            )}
+          </div>
 
           <div>
-            <h4 className="font-serif font-bold text-base">
-              This Order Has Been Cancelled
+            <h4 className="font-serif text-lg font-bold text-[#7B211F] sm:text-xl">
+              {heading}
             </h4>
 
-            <p className="text-xs text-rose-800">
-              For inquiries or assistance, please contact Lakshmipathi Raju at
-              +91 9948016716.
+            <p className="mt-1 text-sm text-[#755D49]">
+              {description}
             </p>
           </div>
         </div>
-      )}
 
-      {/* Progress Stepper Timeline */}
-      {!isCancelled && (
-        <div className="py-8">
-          <div className="relative">
-
-            {/* Progress Bar */}
-            <div className="hidden md:block absolute top-1/2 left-0 w-full h-1 bg-[#EDD4AE] -translate-y-1/2 z-0" />
-
-            <div
-              className="hidden md:block absolute top-1/2 left-0 h-1 bg-gradient-to-r from-[#7B211F] to-[#C69A45] -translate-y-1/2 z-0 transition-all duration-500"
-              style={{
-                width: `${
-                  currentStepIndex >= 0
-                    ? (currentStepIndex / (steps.length - 1)) * 100
-                    : 0
-                }%`,
-              }}
-            />
-
-            {/* Stepper Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-6 md:gap-2 relative z-10">
-              {steps.map((st, idx) => {
-                const Icon = st.icon;
-                const isCompleted = currentStepIndex > idx;
-                const isCurrent = currentStepIndex === idx;
+        {/* Cancelled Message */}
+        {isCancelled ? (
+          <div className="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+            This order is cancelled. Please contact the store owner for more information.
+          </div>
+        ) : (
+          <>
+            {/* Progress Timeline */}
+            <div className="mt-9 grid grid-cols-3 gap-2">
+              {steps.map((step, index) => {
+                const StepIcon = step.icon;
+                const completed = currentStep > index;
+                const active = currentStep === index;
 
                 return (
                   <div
-                    key={st.key}
-                    className="flex md:flex-col items-center gap-4 md:gap-2 text-left md:text-center"
+                    key={step.title}
+                    className="relative flex flex-col items-center text-center"
                   >
-                    {/* Circle Node */}
+                    {/* Progress connector */}
+                    {index < 2 && (
+                      <div
+                        className={`absolute left-[60%] top-5 h-[2px] w-[80%] sm:top-6 ${
+                          currentStep > index
+                            ? 'bg-emerald-600'
+                            : 'bg-[#DCC89D]'
+                        }`}
+                      />
+                    )}
+
                     <div
-                      className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm transition-all duration-300 shadow-md ${
-                        isCompleted
-                          ? 'bg-[#7B211F] text-[#FFF3DD] ring-4 ring-[#C69A45]/40'
-                          : isCurrent
-                          ? 'bg-[#C69A45] text-[#553322] ring-4 ring-[#C69A45]/60 animate-pulse'
-                          : 'bg-[#F8E7CB] text-[#553322]/40 border-2 border-[#C69A45]/30'
+                      className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full sm:h-12 sm:w-12 ${
+                        completed || active
+                          ? 'text-emerald-700'
+                          : 'text-[#A78D70]'
                       }`}
                     >
-                      <Icon className="w-5 h-5" />
+                      {completed ? (
+                        <CheckCircle2 className="h-8 w-8 sm:h-9 sm:w-9" />
+                      ) : active ? (
+                        <StepIcon className="h-8 w-8 sm:h-9 sm:w-9" />
+                      ) : (
+                        <Circle className="h-8 w-8 sm:h-9 sm:w-9" />
+                      )}
                     </div>
 
-                    {/* Step Info */}
-                    <div className="flex-1 md:flex-initial">
-                      <p
-                        className={`font-serif text-sm font-bold ${
-                          isCurrent
-                            ? 'text-[#7B211F]'
-                            : isCompleted
-                            ? 'text-[#553322]'
-                            : 'text-[#553322]/50'
-                        }`}
-                      >
-                        {st.title}
-                      </p>
-
-                      <p className="text-[11px] text-[#553322]/70 leading-snug hidden sm:block mt-0.5">
-                        {st.desc}
-                      </p>
-                    </div>
+                    <p
+                      className={`relative z-10 mt-2 text-[11px] font-bold sm:text-sm ${
+                        completed || active
+                          ? 'text-[#553322]'
+                          : 'text-[#A78D70]'
+                      }`}
+                    >
+                      {step.title}
+                    </p>
                   </div>
                 );
               })}
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
 
-      {/* Detailed Order Snapshot */}
-      <div className="mt-6 pt-6 border-t border-[#C69A45]/30 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs sm:text-sm">
+        {/* Expandable Details */}
+        <div className="mt-7 border-t border-[#E4D2B0] pt-5">
+          <button
+            type="button"
+            onClick={() => setShowDetails((previous) => !previous)}
+            aria-expanded={showDetails}
+            className="flex w-full items-center justify-between text-left font-serif text-base font-bold text-[#7B211F] transition hover:text-[#A13A32] sm:text-lg"
+          >
+            <span>View tracking details</span>
 
-        {/* Product Details */}
-        <div className="bg-[#F8E7CB]/60 p-4 rounded-2xl border border-[#C69A45]/30">
-          <h5 className="font-serif font-bold text-[#7B211F] mb-2 flex items-center gap-1.5">
-            <DecorativeLotus size={16} color="#7B211F" />
-            <span>Product Details</span>
-          </h5>
+            {showDetails ? (
+              <ChevronUp className="h-5 w-5" />
+            ) : (
+              <ChevronDown className="h-5 w-5" />
+            )}
+          </button>
 
-          <p className="font-bold text-[#553322]">
-            {order.product?.name || 'Andhra Poornalu (Poornam Boorelu)'}
-          </p>
+          {showDetails && (
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
 
-          <p className="text-xs text-[#553322]/70 mt-1">
-            Quantity: <strong>{order.quantity} Box(es)</strong>
-          </p>
+              {/* Product */}
+              <div className="rounded-xl border border-[#E4D2B0] bg-[#F8E7CB]/60 p-4">
+                <p className="text-xs font-serif font-bold uppercase tracking-wider text-[#8A6A4D]">
+                  Product
+                </p>
 
-          <p className="text-xs text-[#553322]/70">
-            Total Amount:{' '}
-            <strong>
-              {order.unit_price > 0
-                ? `₹${order.total_amount}`
-                : 'Contact us for price'}
-            </strong>
-          </p>
-        </div>
+                <p className="mt-2 font-semibold text-[#553322]">
+                  {order.product?.name || 'Andhra Poornalu'}
+                </p>
 
-        {/* Fulfillment Info */}
-        <div className="bg-[#F8E7CB]/60 p-4 rounded-2xl border border-[#C69A45]/30">
-          <h5 className="font-serif font-bold text-[#7B211F] mb-2 flex items-center gap-1.5">
-            <Clock className="w-4 h-4 text-[#7B211F]" />
-            <span>Fulfillment Info</span>
-          </h5>
+                <p className="mt-1 text-sm text-[#755D49]">
+                  Quantity: {order.quantity} Box(es)
+                </p>
+              </div>
 
-          <p className="capitalize font-semibold text-[#553322]">
-            Type:{' '}
-            {order.delivery_type === 'delivery'
-              ? 'Home Delivery'
-              : 'Kitchen Pickup'}
-          </p>
+              {/* Fulfillment */}
+              <div className="rounded-xl border border-[#E4D2B0] bg-[#F8E7CB]/60 p-4">
+                <p className="text-xs font-serif font-bold uppercase tracking-wider text-[#8A6A4D]">
+                  Fulfillment
+                </p>
 
-          <p className="text-xs text-[#553322]/70 mt-1">
-            Date: <strong>{order.preferred_date}</strong>
-          </p>
+                <p className="mt-2 flex items-center gap-2 font-semibold text-[#553322]">
+                  {isPickup ? (
+                    <Store className="h-4 w-4 text-[#A8792B]" />
+                  ) : (
+                    <Truck className="h-4 w-4 text-[#A8792B]" />
+                  )}
 
-          <p className="text-xs text-[#553322]/70">
-            Time: <strong>{order.preferred_time}</strong>
-          </p>
+                  {isPickup ? 'Kitchen Pickup' : 'Home Delivery'}
+                </p>
 
-          {order.delivery_address && (
-            <p className="text-xs text-[#553322]/80 mt-1.5 break-words">
-              <strong>Address:</strong> {order.delivery_address}
-            </p>
+                {order.preferred_date && (
+                  <p className="mt-1 text-sm text-[#755D49]">
+                    Date: {order.preferred_date}
+                  </p>
+                )}
+
+                {order.preferred_time && (
+                  <p className="mt-1 text-sm text-[#755D49]">
+                    Time: {order.preferred_time}
+                  </p>
+                )}
+
+                {order.delivery_address && (
+                  <p className="mt-2 flex items-start gap-2 break-words text-sm text-[#755D49]">
+                    <MapPin className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#A8792B]" />
+                    {order.delivery_address}
+                  </p>
+                )}
+              </div>
+
+              {/* Instructions - only when available */}
+              {order.instructions && (
+                <div className="rounded-xl border border-[#E4D2B0] bg-[#F8E7CB]/60 p-4 sm:col-span-2">
+                  <p className="text-xs font-serif font-bold uppercase tracking-wider text-[#8A6A4D]">
+                    Special Instructions
+                  </p>
+
+                  <p className="mt-2 text-sm text-[#553322]">
+                    {order.instructions}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Order History - concise */}
+          {showDetails && history.length > 0 && (
+            <div className="mt-5 border-t border-[#E4D2B0] pt-4">
+              <p className="mb-3 text-xs font-serif font-bold uppercase tracking-wider text-[#8A6A4D]">
+                Order Updates
+              </p>
+
+              <div className="space-y-3">
+                {history.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-start justify-between gap-3 text-sm"
+                  >
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-700" />
+
+                      <span className="font-semibold text-[#553322]">
+                        {item.new_status}
+                      </span>
+                    </div>
+
+                    <span className="text-right text-xs text-[#8A6A4D]">
+                      {new Date(item.created_at).toLocaleDateString('en-IN')}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
         </div>
-
-        {/* Kitchen Notes */}
-        <div className="bg-[#F8E7CB]/60 p-4 rounded-2xl border border-[#C69A45]/30">
-          <h5 className="font-serif font-bold text-[#7B211F] mb-2 flex items-center gap-1.5">
-            <AlertCircle className="w-4 h-4 text-[#7B211F]" />
-            <span>Instructions & Notes</span>
-          </h5>
-
-          <p className="text-xs text-[#553322]/80 italic">
-            {order.instructions
-              ? `"${order.instructions}"`
-              : 'No special packaging notes.'}
-          </p>
-
-          <div className="mt-3 text-[11px] text-amber-900 bg-amber-100/60 p-2 rounded-lg border border-amber-300">
-            Payment will be collected after order confirmation.
-          </div>
-        </div>
       </div>
-
-      {/* History Audit Trail */}
-      {history.length > 0 && (
-        <div className="mt-6 pt-6 border-t border-[#C69A45]/30">
-          <h5 className="font-serif font-bold text-xs uppercase tracking-wider text-[#7B211F] mb-3">
-            Status Audit Log
-          </h5>
-
-          <div className="space-y-2">
-            {history.map((h) => (
-              <div
-                key={h.id}
-                className="flex items-center justify-between text-xs py-1.5 px-3 rounded-lg bg-white/60 border border-[#C69A45]/20"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#C69A45]" />
-
-                  <span className="font-semibold text-[#7B211F]">
-                    {h.new_status}
-                  </span>
-
-                  {h.notes && (
-                    <span className="text-[#553322]/70">
-                      — {h.notes}
-                    </span>
-                  )}
-                </div>
-
-                <span className="text-[#553322]/60 text-[11px]">
-                  {new Date(h.created_at).toLocaleTimeString('en-IN', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 };
